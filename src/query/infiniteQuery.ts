@@ -1,4 +1,4 @@
-import { batch, createMemo, createSignal, mergeProps, onCleanup, untrack } from 'solid-js';
+import { createMemo, createSignal, merge, onCleanup, untrack } from 'solid-js';
 
 import { toError } from '../shared/toError.js';
 import type { CreateAppQueryOptions } from './appQuery.js';
@@ -83,10 +83,8 @@ export const createInfiniteQuery = <TItem, TCursor = unknown>({
     generation += 1;
     nextPageController?.abort();
     nextPageController = undefined;
-    batch(() => {
-      setAdditionalPages(createEmptyAdditionalPages<TItem, TCursor>());
-      setFetchingNextPage(false);
-    });
+    setAdditionalPages(createEmptyAdditionalPages<TItem, TCursor>());
+    setFetchingNextPage(false);
   };
 
   const invalidate = (): void => {
@@ -96,7 +94,7 @@ export const createInfiniteQuery = <TItem, TCursor = unknown>({
 
   const fetchNextPage = async (): Promise<void> => {
     const cursor = untrack(nextCursor);
-    if (cursor === undefined || untrack(isFetchingNextPage)) {
+    if (cursor === undefined || nextPageController !== undefined) {
       return;
     }
     const pageKey = [...key, { cursor, pageSize }];
@@ -140,7 +138,7 @@ export const createInfiniteQuery = <TItem, TCursor = unknown>({
     nextPageController?.abort();
   });
 
-  return mergeProps(
+  return merge(
     createQueryStatusFlags({
       status: firstPage.status,
       error: firstPage.error,

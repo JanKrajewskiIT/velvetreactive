@@ -1,4 +1,4 @@
-import { batch, createSignal, mergeProps, untrack } from 'solid-js';
+import { createSignal, merge, untrack } from 'solid-js';
 
 import type { CreateAppQueryOptions } from './appQuery.js';
 import { createSourcedAppQuery } from './appQueryCore.js';
@@ -64,7 +64,7 @@ export const createPaginatedQuery = <TItem>({
   };
   const pagedQuery = createSourcedAppQuery<PagedData<TItem>>({ ...appQueryOptions, source });
 
-  return mergeProps(createQueryStatusFlags(pagedQuery), {
+  return merge(createQueryStatusFlags(pagedQuery), {
     get data() {
       return pagedQuery.data()?.items;
     },
@@ -92,10 +92,8 @@ export const createPaginatedQuery = <TItem>({
     },
     setPageSize: (size: number) => {
       assertPositiveInteger(size, 'pageSize');
-      batch(() => {
-        setPageSizeValue(size);
-        setPageValue(1);
-      });
+      setPageSizeValue(size);
+      setPageValue(1);
     },
     nextPage: () => {
       if (untrack(pagedQuery.data)?.hasNextPage === true) {

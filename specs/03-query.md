@@ -381,9 +381,9 @@ interface QueryClientProviderProps extends ParentProps {
 
 interface QueryBoundaryProps<TData> {
   query: AppQueryResult<TData>;
-  loadingFallback?: JSX.Element;
-  errorFallback?: (error: Error, retry: () => void) => JSX.Element;
-  children: (data: TData) => JSX.Element;
+  loadingFallback?: Element;
+  errorFallback?: (error: Error, retry: () => void) => Element;
+  children: (data: TData) => Element;
 }
 ```
 

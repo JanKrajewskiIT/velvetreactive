@@ -1,10 +1,10 @@
-import { createContext, DEV, useContext } from 'solid-js';
+import { createContext, DEV, getOwner, useContext } from 'solid-js';
 
 import { getReactiveRuntimeConfig } from '../runtime/runtimeConfig.js';
 import { createQueryClient } from './queryClient.js';
 import type { QueryClient } from './queryTypes.js';
 
-export const QueryClientContext = createContext<QueryClient | undefined>(undefined);
+export const QueryClientContext = createContext<QueryClient | null>(null);
 
 let defaultQueryClient: QueryClient | undefined;
 let hasWarnedAboutMissingProvider = false;
@@ -15,8 +15,8 @@ export const getDefaultQueryClient = (): QueryClient => {
 };
 
 export const useQueryClient = (): QueryClient => {
-  const contextClient = useContext(QueryClientContext);
-  if (contextClient !== undefined) {
+  const contextClient = getOwner() === null ? null : useContext(QueryClientContext);
+  if (contextClient !== null) {
     return contextClient;
   }
   if (DEV !== undefined && !hasWarnedAboutMissingProvider) {

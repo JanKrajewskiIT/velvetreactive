@@ -1,7 +1,5 @@
-import type { Accessor } from 'solid-js';
-import { batch, createEffect, createMemo, createRoot, on, onCleanup, untrack } from 'solid-js';
-import type { SetStoreFunction } from 'solid-js/store';
-import { createStore, reconcile } from 'solid-js/store';
+import type { Accessor, StoreSetter } from 'solid-js';
+import { createEffect, createMemo, createRoot, createStore, flush, onCleanup, reconcile } from 'solid-js';
 
 import { getLocalStorage } from '../shared/getLocalStorage.js';
 import type { AutosaveStatus } from './autosaveRunner.js';
@@ -20,7 +18,7 @@ export interface CreateSyncedStoreOptions<TData extends object> {
 
 export interface SyncedStore<TData extends object> {
   store: TData;
-  setStore: SetStoreFunction<TData>;
+  setStore: StoreSetter<TData>;
   saveStatus: Accessor<AutosaveStatus>;
   error: Accessor<Error | undefined>;
   init: () => Promise<void>;
@@ -29,8 +27,6 @@ export interface SyncedStore<TData extends object> {
   collectionActions: <TItem extends { id: string }>(key: keyof TData & string) => StoreCollectionActions<TItem>;
   dispose: () => void;
 }
-
-type LooseStoreSetter = (...args: unknown[]) => void;
 
 const requireLocalStorage = (): Storage => {
   const storage = getLocalStorage();
@@ -74,7 +70,11 @@ export const createSyncedStore = <TData extends object>({
   const restored = restoreData(storage, key, defaultData, normalize);
 
   return createRoot<SyncedStore<TData>>((disposeRoot) => {
-    const [store, setRawStore] = createStore<TData>(restored);
+    const [rawStore, updateRawStore] = createStore<object>(restored);
+    const store = rawStore as TData;
+    const setRawStore: StoreSetter<TData> = (update) => {
+      updateRawStore((draft) => update(draft as TData));
+    };
     let localEditRevision = 0;
     let syncedSnapshot: string | undefined;
 
@@ -83,10 +83,10 @@ export const createSyncedStore = <TData extends object>({
       syncedSnapshot = undefined;
     };
 
-    const setStore = ((...args: unknown[]) => {
+    const setStore: StoreSetter<TData> = (update) => {
       markLocalEdit();
-      (setRawStore as LooseStoreSetter)(...args);
-    }) as SetStoreFunction<TData>;
+      setRawStore(update);
+    };
 
     const serialized = createMemo(() => JSON.stringify(store));
     const runner = createAutosaveRunner<string>({
@@ -98,15 +98,13 @@ export const createSyncedStore = <TData extends object>({
       },
     });
     createEffect(
-      on(
-        serialized,
-        (snapshot) => {
-          if (snapshot !== syncedSnapshot) {
-            runner.schedule(snapshot);
-          }
-        },
-        { defer: true },
-      ),
+      serialized,
+      (snapshot) => {
+        if (snapshot !== syncedSnapshot) {
+          runner.schedule(snapshot);
+        }
+      },
+      { defer: true },
     );
     onCleanup(runner.dispose);
 
@@ -114,12 +112,14 @@ export const createSyncedStore = <TData extends object>({
       normalize === undefined ? data : normalize(data as Record<string, unknown>);
 
     const applyRemoteData = (data: TData): void => {
+      const applyData = reconcile<TData, TData>(data);
       let appliedSnapshot = '';
-      batch(() => {
-        setRawStore(reconcile(data));
-        appliedSnapshot = untrack(serialized);
-        syncedSnapshot = appliedSnapshot;
+      setRawStore((draft) => {
+        const next = applyData(draft);
+        appliedSnapshot = JSON.stringify(next);
+        return next;
       });
+      syncedSnapshot = appliedSnapshot;
       storage.setItem(key, appliedSnapshot);
     };
 
@@ -168,7 +168,10 @@ export const createSyncedStore = <TData extends object>({
       saveStatus: runner.status,
       error: runner.error,
       init,
-      flush: runner.flush,
+      flush: () => {
+        flush();
+        return runner.flush();
+      },
       importData: (data) => {
         const next = normalizeData(data);
         markLocalEdit();

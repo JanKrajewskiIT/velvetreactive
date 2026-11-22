@@ -1,5 +1,5 @@
 import type { Accessor } from 'solid-js';
-import { createSignal, untrack } from 'solid-js';
+import { createSignal } from 'solid-js';
 
 import { getLocalStorage } from '../shared/getLocalStorage.js';
 import { applyUpdater } from '../shared/updater.js';
@@ -60,13 +60,15 @@ export const createPersistedSignal = <T>(
     }
   };
 
-  const [value, setValue] = createSignal<T>(restore());
+  let persistedValue = restore();
+  const [value, setValue] = createSignal<T>(() => persistedValue);
 
   return [
     value,
     (next) => {
-      const resolved = applyUpdater(next, untrack(value));
+      const resolved = applyUpdater(next, persistedValue);
       storage?.setItem(key, serialize(resolved));
+      persistedValue = resolved;
       setValue(() => resolved);
     },
   ];

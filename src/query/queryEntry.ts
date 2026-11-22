@@ -1,5 +1,5 @@
 import type { Accessor } from 'solid-js';
-import { batch, createSignal, untrack } from 'solid-js';
+import { createSignal, untrack } from 'solid-js';
 
 import { createAbortError } from '../shared/abort.js';
 import { toError } from '../shared/toError.js';
@@ -117,10 +117,8 @@ export const createQueryEntry = <TData>(key: NormalizedQueryKey): QueryEntry<TDa
       return activeFetch?.promise ?? null;
     },
     invalidate: () => {
-      batch(() => {
-        setState((previous) => ({ ...previous, updatedAt: undefined }));
-        setInvalidations((count) => count + 1);
-      });
+      setState((previous) => ({ ...previous, updatedAt: undefined }));
+      setInvalidations((count) => count + 1);
     },
     invalidations,
     lastAccessedAt: () => lastAccessedAt,

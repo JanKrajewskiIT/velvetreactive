@@ -1,5 +1,5 @@
 import type { Accessor } from 'solid-js';
-import { batch, createSignal, untrack } from 'solid-js';
+import { createSignal, untrack } from 'solid-js';
 
 import { classifyApiError, isRetryableApiError } from '../http/classifyApiError.js';
 import type { TimerHandle } from '../shared/timers.js';
@@ -94,10 +94,8 @@ export const createAutosaveRunner = <TData>({
         pending = undefined;
         const controller = new AbortController();
         activeSave = controller;
-        batch(() => {
-          setStatus('saving');
-          setError(undefined);
-        });
+        setStatus('saving');
+        setError(undefined);
         try {
           await save(submitted.snapshot, controller.signal);
         } catch (thrown) {
@@ -106,10 +104,8 @@ export const createAutosaveRunner = <TData>({
           pending = readPending() ?? submitted;
           const kind = classifyApiError(failure);
           conflict = kind === 'conflict';
-          batch(() => {
-            setError(failure);
-            setStatus(kind === 'conflict' ? 'conflict' : kind === 'network' ? 'offline' : 'error');
-          });
+          setError(failure);
+          setStatus(kind === 'conflict' ? 'conflict' : kind === 'network' ? 'offline' : 'error');
           if (!conflict && shouldRetry(failure) && retries < retry) {
             retries += 1;
             retryTimer = setTimeout(
@@ -124,10 +120,8 @@ export const createAutosaveRunner = <TData>({
         if (isDisposed()) return;
         retries = 0;
         if (submitted.revision === revision) {
-          batch(() => {
-            setDirty(false);
-            setStatus('saved');
-          });
+          setDirty(false);
+          setStatus('saved');
           try {
             clearSnapshot?.();
             setPersistenceError(undefined);
@@ -169,10 +163,8 @@ export const createAutosaveRunner = <TData>({
       clearTimeout(feedbackTimer);
       clearTimeout(debounceTimer);
       clearTimeout(retryTimer);
-      batch(() => {
-        setDirty(true);
-        if (!activeSave) setStatus('dirty');
-      });
+      setDirty(true);
+      if (!activeSave) setStatus('dirty');
       debounceTimer = setTimeout(startScheduledSave, delayMs);
       maxWaitTimer ??= setTimeout(startScheduledSave, maxWaitMs);
     },

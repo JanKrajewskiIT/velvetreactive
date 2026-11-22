@@ -1,5 +1,5 @@
 import type { Accessor } from 'solid-js';
-import { createMemo, mergeProps } from 'solid-js';
+import { createMemo, merge } from 'solid-js';
 
 import type { AuthStateAdapter } from './appQueryCore.js';
 import { createSourcedAppQuery } from './appQueryCore.js';
@@ -36,7 +36,7 @@ export function createAppQuery<TData>({
     return data === undefined || select === undefined ? data : select(data);
   });
 
-  return mergeProps(createQueryStatusFlags(querySignal), {
+  return merge(createQueryStatusFlags(querySignal), {
     get data() {
       return selected();
     },

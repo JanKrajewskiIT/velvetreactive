@@ -1,4 +1,4 @@
-import { batch, untrack } from 'solid-js';
+import { untrack } from 'solid-js';
 
 import { MAX_TIMER_DELAY_MS } from '../shared/timers.js';
 import { applyUpdater } from '../shared/updater.js';
@@ -112,11 +112,9 @@ export const createQueryClient = (options: CreateQueryClientOptions = {}): Query
     },
     invalidateQueries: (partialKey) => {
       assertActive();
-      batch(() => {
-        for (const [, entry] of findMatching(partialKey)) {
-          entry.invalidate();
-        }
-      });
+      for (const [, entry] of findMatching(partialKey)) {
+        entry.invalidate();
+      }
     },
     removeQueries: (partialKey) => {
       assertActive();

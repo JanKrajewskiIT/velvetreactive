@@ -1,5 +1,5 @@
 import type { Accessor } from 'solid-js';
-import { createEffect, on } from 'solid-js';
+import { createEffect } from 'solid-js';
 
 import type { QuerySignal, SourcedQuerySignalOptions } from './querySignal.js';
 import { createSourcedQuerySignal } from './querySignal.js';
@@ -40,15 +40,7 @@ export const watchRevalidationTriggers = (
   watch: Accessor<unknown> | undefined,
   onTrigger: () => void,
 ): void => {
-  createEffect(
-    on(
-      [() => auth?.accessToken(), () => watch?.()],
-      () => {
-        onTrigger();
-      },
-      { defer: true },
-    ),
-  );
+  createEffect(() => [auth?.accessToken(), watch?.()], onTrigger, { defer: true });
 };
 
 export const createSourcedAppQuery = <TData>({

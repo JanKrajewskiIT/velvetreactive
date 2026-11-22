@@ -1,5 +1,5 @@
 import type { Accessor } from 'solid-js';
-import { batch, createSignal } from 'solid-js';
+import { createSignal } from 'solid-js';
 
 export interface CreateSelectionStoreOptions<TId = string, TSort = string> {
   initialSelectedId?: TId | null;
@@ -25,9 +25,9 @@ export const createSelectionStore = <TId = string, TSort = string>({
   initialFilter,
   initialSortBy,
 }: CreateSelectionStoreOptions<TId, TSort> = {}): SelectionStore<TId, TSort> => {
-  const [selectedId, setSelectedIdValue] = createSignal<TId | null>(initialSelectedId ?? null);
+  const [selectedId, setSelectedIdValue] = createSignal<TId | null>(() => initialSelectedId ?? null);
   const [filter, setFilterValue] = createSignal(initialFilter ?? EMPTY_FILTER);
-  const [sortBy, setSortByValue] = createSignal<TSort | null>(initialSortBy ?? null);
+  const [sortBy, setSortByValue] = createSignal<TSort | null>(() => initialSortBy ?? null);
 
   return {
     selectedId,
@@ -44,11 +44,9 @@ export const createSelectionStore = <TId = string, TSort = string>({
       setSortByValue(() => value);
     },
     clear: () => {
-      batch(() => {
-        setSelectedIdValue(null);
-        setFilterValue(EMPTY_FILTER);
-        setSortByValue(null);
-      });
+      setSelectedIdValue(null);
+      setFilterValue(EMPTY_FILTER);
+      setSortByValue(null);
     },
   };
 };

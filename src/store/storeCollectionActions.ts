@@ -1,4 +1,5 @@
-import { reconcile } from 'solid-js/store';
+import type { StoreSetter } from 'solid-js';
+import { reconcile } from 'solid-js';
 
 export interface StoreCollectionActions<TItem> {
   add: (item: TItem) => void;
@@ -6,25 +7,45 @@ export interface StoreCollectionActions<TItem> {
   remove: (id: string) => void;
 }
 
-type LooseStoreSetter = (...args: unknown[]) => void;
-
 export const createStoreCollectionActions = <TItem extends { id: string }>(
   setStore: (...args: never[]) => void,
   key: string,
 ): StoreCollectionActions<TItem> => {
-  const setCollection = setStore as LooseStoreSetter;
+  const setCollectionStore = setStore as StoreSetter<Record<string, TItem[] | undefined>>;
+  const updateItems = (update: (items: TItem[]) => void): void => {
+    setCollectionStore((draft) => {
+      const items = draft[key];
+      if (!Array.isArray(items)) {
+        throw new TypeError(`Expected an array at store key ${JSON.stringify(key)}.`);
+      }
+      update(items);
+    });
+  };
 
   return {
     add: (item) => {
-      setCollection(key, (items: TItem[]) => [...items, item]);
+      updateItems((items) => {
+        items.push(item);
+      });
     },
     update: (item) => {
-      setCollection(key, (entry: TItem) => entry.id === item.id, reconcile(item));
+      const applyItem = reconcile<TItem, TItem>(item);
+      updateItems((items) => {
+        for (const [index, existing] of items.entries()) {
+          if (existing.id === item.id) {
+            items[index] = applyItem(existing);
+          }
+        }
+      });
     },
     remove: (id) => {
-      setCollection(key, (items: TItem[]) =>
-        items.some((entry) => entry.id === id) ? items.filter((entry) => entry.id !== id) : items,
-      );
+      updateItems((items) => {
+        for (let index = items.length - 1; index >= 0; index -= 1) {
+          if (items[index]?.id === id) {
+            items.splice(index, 1);
+          }
+        }
+      });
     },
   };
 };

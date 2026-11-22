@@ -1,4 +1,4 @@
-import type { JSX, ParentProps } from 'solid-js';
+import type { Element, ParentProps } from 'solid-js';
 import { createComponent, onCleanup, untrack } from 'solid-js';
 
 import { createQueryClient } from './queryClient.js';
@@ -16,9 +16,9 @@ const createOwnedQueryClient = (options: CreateQueryClientOptions | undefined): 
   return client;
 };
 
-export const QueryClientProvider = (props: QueryClientProviderProps): JSX.Element => {
+export const QueryClientProvider = (props: QueryClientProviderProps): Element => {
   const client = untrack(() => props.client) ?? createOwnedQueryClient(untrack(() => props.options));
-  return createComponent(QueryClientContext.Provider, {
+  return createComponent(QueryClientContext, {
     value: client,
     get children() {
       return props.children;

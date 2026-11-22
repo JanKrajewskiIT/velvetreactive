@@ -1,5 +1,5 @@
 import type { Accessor } from 'solid-js';
-import { createEffect, createMemo, on, onCleanup } from 'solid-js';
+import { createEffect, createMemo, flush, onCleanup } from 'solid-js';
 
 import { assertOwner } from '../shared/assertOwner.js';
 import type { AutosaveRunnerOptions, AutosaveStatus } from './autosaveRunner.js';
@@ -26,7 +26,7 @@ export const createAutosaveSignal = <TData>({
   const runner = createAutosaveRunner({ ...runnerOptions, readSnapshot: source });
   const snapshot = createMemo(source);
 
-  createEffect(on(snapshot, runner.schedule, { defer: true }));
+  createEffect(snapshot, runner.schedule, { defer: true });
   onCleanup(runner.dispose);
 
   return {
@@ -35,6 +35,9 @@ export const createAutosaveSignal = <TData>({
     isSaving: () => runner.status() === 'saving',
     dirty: runner.dirty,
     persistenceError: runner.persistenceError,
-    flush: runner.flush,
+    flush: () => {
+      flush();
+      return runner.flush();
+    },
   };
 };

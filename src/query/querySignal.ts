@@ -1,5 +1,5 @@
 import type { Accessor } from 'solid-js';
-import { createComputed, createEffect, createMemo, createSignal, onCleanup, untrack } from 'solid-js';
+import { createEffect, createMemo, createRenderEffect, createSignal, untrack } from 'solid-js';
 
 import { assertOwner } from '../shared/assertOwner.js';
 import { ignoreRecordedFailure } from '../shared/ignoreRecordedFailure.js';
@@ -55,8 +55,7 @@ const createStaleness = (updatedAt: Accessor<number | undefined>, staleTime: num
     return lastUpdate === undefined || staleTime <= 0 ? undefined : lastUpdate + staleTime;
   });
 
-  createEffect(() => {
-    const staticDeadline = freshUntil();
+  createEffect(freshUntil, (staticDeadline) => {
     if (staticDeadline === undefined || !Number.isFinite(staticDeadline)) {
       return;
     }
@@ -70,9 +69,9 @@ const createStaleness = (updatedAt: Accessor<number | undefined>, staleTime: num
       timer = setTimeout(schedule, Math.min(remainingMs, MAX_TIMER_DELAY_MS));
     };
     schedule();
-    onCleanup(() => {
+    return () => {
       clearTimeout(timer);
-    });
+    };
   });
 
   return createMemo(() => {
@@ -99,23 +98,26 @@ export const createSourcedQuerySignal = <TData>(options: SourcedQuerySignalOptio
   const isStale = createStaleness(() => state().updatedAt, staleTime);
 
   if (initialData !== undefined) {
-    createComputed(() => {
-      seedInitialData(entry(), initialData);
+    createRenderEffect(entry, (current) => {
+      seedInitialData(current, initialData);
     });
   }
 
-  createEffect(() => {
-    onCleanup(entry().observe());
-  });
+  createEffect(entry, (current) => current.observe());
 
-  createEffect(() => {
-    const current = entry();
-    current.invalidations();
-    if (!isEnabled() || !isStale()) {
-      return;
-    }
-    current.fetch(untrack(createRequest)).catch(ignoreRecordedFailure);
-  });
+  createEffect(
+    () => {
+      const current = entry();
+      current.invalidations();
+      const request = isEnabled() && isStale() ? untrack(createRequest) : undefined;
+      return { current, request };
+    },
+    ({ current, request }) => {
+      if (request !== undefined) {
+        current.fetch(request).catch(ignoreRecordedFailure);
+      }
+    },
+  );
 
   return {
     status: () => state().status,

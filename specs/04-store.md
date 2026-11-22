@@ -162,7 +162,7 @@ interface CreateSyncedStoreOptions<TData extends object> {
 
 interface SyncedStore<TData extends object> {
   store: TData;
-  setStore: SetStoreFunction<TData>;
+  setStore: StoreSetter<TData>;
   saveStatus: Accessor<AutosaveStatus>;
   error: Accessor<Error | undefined>;
   init(): Promise<void>;
